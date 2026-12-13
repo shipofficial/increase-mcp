@@ -1,0 +1,2035 @@
+{
+ "server": {
+  "name": "increase-mcp",
+  "display_name": "Increase",
+  "version": "0.1.0",
+  "vendor": "Increase",
+  "env_prefix": "INCREASE",
+  "base_url": "https://api.increase.com",
+  "instructions": "Increase is a banking API (accounts, account numbers, ACH, wire, check and book transfers, transactions). Amounts are integers in the smallest currency unit (cents for USD). Ids look like account_xxx and are opaque strings. List tools are cursor-paginated: pass the next_cursor from the previous response as cursor, and limit (max 100). Money-moving tools (increase_create_*_transfer) need INCREASE_ENABLE_WRITES=1; always confirm amount, source and destination with the user first. Use sandbox credentials and INCREASE_BASE_URL=https://sandbox.increase.com while testing.",
+  "rate_limit_rps": null,
+  "timeout_s": 30
+ },
+ "auth": [
+  {
+   "type": "bearer",
+   "token_env": "INCREASE_API_KEY"
+  }
+ ],
+ "tools": [
+  {
+   "name": "increase_list_accounts",
+   "title": "List accounts",
+   "description": "List bank accounts, optionally filtered by entity, program or status (open or closed). Use when: finding an account id or reviewing all accounts; use increase_get_account_balance for the live balance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "entity_id": {
+      "type": "string",
+      "description": "Filter Accounts for those belonging to the specified Entity."
+     },
+     "informational_entity_id": {
+      "type": "string",
+      "description": "Filter Accounts for those belonging to the specified Entity as informational."
+     },
+     "program_id": {
+      "type": "string",
+      "description": "Filter Accounts for those in a specific Program."
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "closed",
+        "open"
+       ]
+      },
+      "description": "Filter Accounts for those with the specified status. For GET requests, this should be encoded as a comma-deli…"
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/accounts",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "entity_id",
+      "in": "query",
+      "name": "entity_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "informational_entity_id",
+      "in": "query",
+      "name": "informational_entity_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "program_id",
+      "in": "query",
+      "name": "program_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_accounts"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_get_account",
+   "title": "Get account",
+   "description": "Get one bank account by id (name, status, currency, entity, interest settings).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "The identifier of the Account to retrieve."
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/accounts/{account_id}",
+    "params": [
+     {
+      "arg": "account_id",
+      "in": "path",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "retrieve_an_account"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_get_account_balance",
+   "title": "Get account balance",
+   "description": "Get the current and available balance of one account in cents, optionally as of a past time. Use when: the user asks how much money is in an account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "The identifier of the Account to retrieve."
+     },
+     "at_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "The moment to query the balance at. If not set, returns the current balances."
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/accounts/{account_id}/balance",
+    "params": [
+     {
+      "arg": "account_id",
+      "in": "path",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "at_time",
+      "in": "query",
+      "name": "at_time",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "retrieve_an_account_balance"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_account_numbers",
+   "title": "List account numbers",
+   "description": "List account and routing number pairs, optionally for one account or status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "disabled",
+        "canceled"
+       ]
+      },
+      "description": "The status to retrieve Account Numbers for. For GET requests, this should be encoded as a comma-delimited str…"
+     },
+     "inbound_ach_debits_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "allowed",
+        "blocked"
+       ]
+      },
+      "description": "The inbound ACH debits status to retrieve Account Numbers for. For GET requests, this should be encoded as a…"
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter Account Numbers to those belonging to the specified Account."
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/account_numbers",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "inbound_ach_debits_in",
+      "in": "query",
+      "name": "inbound_ach_debits.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_account_numbers"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_external_accounts",
+   "title": "List external accounts",
+   "description": "List saved external (counterparty) bank accounts used as transfer destinations, optionally by routing number or status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "archived"
+       ]
+      },
+      "description": "Filter External Accounts for those with the specified status or statuses. For GET requests, this should be en…"
+     },
+     "routing_number": {
+      "type": "string",
+      "maxLength": 9,
+      "minLength": 9,
+      "pattern": "^[0-9]*$",
+      "description": "Filter External Accounts to those with the specified Routing Number."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/external_accounts",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "routing_number",
+      "in": "query",
+      "name": "routing_number",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_external_accounts"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_entities",
+   "title": "List entities",
+   "description": "List legal entities (people and companies) that own accounts, filtered by status or validation status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "archived",
+        "disabled"
+       ]
+      },
+      "description": "Filter Entities for those with the specified status or statuses. For GET requests, this should be encoded as…"
+     },
+     "validation_status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "pending",
+        "valid",
+        "invalid"
+       ]
+      },
+      "description": "Filter Entities for those with the specified validation status. For GET requests, this should be encoded as a…"
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/entities",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "validation_status_in",
+      "in": "query",
+      "name": "validation_status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_entities"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_transactions",
+   "title": "List transactions",
+   "description": "List posted transactions, newest first. Filter by account, date range or category (e.g. ach_transfer_intention, card_settlement). Use when: reconciling or reporting; use increase_list_pending_transactions for holds not yet posted.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter Transactions for those belonging to the specified Account."
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "category_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "e.g. account_transfer_intention, ach_transfer_intention, ach_transfer_rejection, ach_transfer_return, cashback_payment, card_dispute_acceptance, card_dispute_financial, card_dispute_provisional_credit, card_dispute_loss, card_ref…"
+      },
+      "description": "Return results whose value is in the provided list. For GET requests, this should be encoded as a comma-delim…"
+     },
+     "route_id": {
+      "type": "string",
+      "description": "Filter Transactions for those belonging to the specified route. This could be a Card ID or an Account Number…"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/transactions",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "category_in",
+      "in": "query",
+      "name": "category.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "route_id",
+      "in": "query",
+      "name": "route_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_transactions"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_get_transaction",
+   "title": "Get transaction",
+   "description": "Get one posted transaction with its amount, description, category and source object.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "The identifier of the Transaction to retrieve."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/transactions/{transaction_id}",
+    "params": [
+     {
+      "arg": "transaction_id",
+      "in": "path",
+      "name": "transaction_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "retrieve_a_transaction"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_pending_transactions",
+   "title": "List pending transactions",
+   "description": "List pending transactions (holds that reduce available balance but have not posted), optionally by account or status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter pending transactions to those belonging to the specified Account."
+     },
+     "route_id": {
+      "type": "string",
+      "description": "Filter pending transactions to those belonging to the specified Route."
+     },
+     "category_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "account_transfer_instruction",
+        "ach_transfer_instruction",
+        "card_authorization",
+        "check_deposit_instruction",
+        "check_transfer_instruction",
+        "fednow_transfer_instruction",
+        "inbound_fednow_transfer_return",
+        "inbound_funds_hold",
+        "user_initiated_hold",
+        "real_time_payments_transfer_instruction",
+        "wire_transfer_instruction",
+        "inbound_wire_transfer_reversal",
+        "swift_transfer_instruction",
+        "card_push_transfer_instruction",
+        "blockchain_onramp_transfer_instruction",
+        "blockchain_offramp_transfer",
+        "uk_faster_payment_system_transfer_instruction",
+        "sepa_instant_transfer_instruction",
+        "other"
+       ]
+      },
+      "description": "Return results whose value is in the provided list. For GET requests, this should be encoded as a comma-delim…"
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "pending",
+        "complete"
+       ]
+      },
+      "description": "Filter Pending Transactions for those with the specified status. By default only Pending Transactions with st…"
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/pending_transactions",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "route_id",
+      "in": "query",
+      "name": "route_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "category_in",
+      "in": "query",
+      "name": "category.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_pending_transactions"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_declined_transactions",
+   "title": "List declined transactions",
+   "description": "List declined transactions (failed card authorizations, rejected ACH debits) with the decline reason.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter Declined Transactions to ones belonging to the specified Account."
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "route_id": {
+      "type": "string",
+      "description": "Filter Declined Transactions to those belonging to the specified route."
+     },
+     "category_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ach_decline",
+        "card_decline",
+        "check_decline",
+        "inbound_real_time_payments_transfer_decline",
+        "inbound_fednow_transfer_decline",
+        "wire_decline",
+        "check_deposit_rejection",
+        "other"
+       ]
+      },
+      "description": "Return results whose value is in the provided list. For GET requests, this should be encoded as a comma-delim…"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/declined_transactions",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "route_id",
+      "in": "query",
+      "name": "route_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "category_in",
+      "in": "query",
+      "name": "category.in",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_declined_transactions"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_ach_transfers",
+   "title": "List ach transfers",
+   "description": "List outbound ACH transfers filtered by account, external account, status or creation time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter ACH Transfers to those that originated from the specified Account."
+     },
+     "external_account_id": {
+      "type": "string",
+      "description": "Filter ACH Transfers to those made to the specified External Account."
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "pending_approval",
+        "pending_transfer_session_confirmation",
+        "canceled",
+        "pending_submission",
+        "pending_reviewing",
+        "requires_attention",
+        "rejected",
+        "submitted",
+        "returned"
+       ]
+      },
+      "description": "Return results whose value is in the provided list. For GET requests, this should be encoded as a comma-delim…"
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/ach_transfers",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "external_account_id",
+      "in": "query",
+      "name": "external_account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_ach_transfers"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_get_ach_transfer",
+   "title": "Get ach transfer",
+   "description": "Get one outbound ACH transfer with its status, amount, destination and settlement/return details.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ach_transfer_id": {
+      "type": "string",
+      "description": "The identifier of the ACH Transfer."
+     }
+    },
+    "required": [
+     "ach_transfer_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/ach_transfers/{ach_transfer_id}",
+    "params": [
+     {
+      "arg": "ach_transfer_id",
+      "in": "path",
+      "name": "ach_transfer_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "retrieve_an_ach_transfer"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_wire_transfers",
+   "title": "List wire transfers",
+   "description": "List outbound domestic wire transfers filtered by account, external account, status or creation time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter Wire Transfers to those belonging to the specified Account."
+     },
+     "external_account_id": {
+      "type": "string",
+      "description": "Filter Wire Transfers to those made to the specified External Account."
+     },
+     "status_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "pending_approval",
+        "canceled",
+        "pending_creating",
+        "pending_reviewing",
+        "rejected",
+        "requires_attention",
+        "reversed",
+        "submitted",
+        "complete"
+       ]
+      },
+      "description": "Return results whose value is in the provided list. For GET requests, this should be encoded as a comma-delim…"
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/wire_transfers",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "external_account_id",
+      "in": "query",
+      "name": "external_account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "status_in",
+      "in": "query",
+      "name": "status.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_wire_transfers"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_account_transfers",
+   "title": "List account transfers",
+   "description": "List internal transfers between Increase accounts (book transfers), filtered by account or status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "description": "Limit the size of the list that is returned. The default (and maximum) is 100 objects."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Filter Account Transfers to those that originated from the specified Account."
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/account_transfers",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "account_id",
+      "in": "query",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_account_transfers"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_list_events",
+   "title": "List events",
+   "description": "List API events (such as a transfer being created or settled), filterable by category or related object id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "cursor": {
+      "type": "string",
+      "description": "Return the page of entries after this one."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Limit the size of the list that is returned. The default is 100 objects and the maximum is 1,000."
+     },
+     "created_at_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results after this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "created_at_before": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Return results before this [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp."
+     },
+     "category_in": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "description": "e.g. account.created, account.updated, account_number.created, account_number.updated, account_statement.created, account_transfer.created, account_transfer.updated, ach_prenotification.created, ach_prenotification.updated, ach_t…"
+      },
+      "description": "Filter Events for those with the specified category or categories. For GET requests, this should be encoded a…"
+     },
+     "associated_object_id": {
+      "type": "string",
+      "description": "Filter Events to those belonging to the object with the provided identifier."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/events",
+    "params": [
+     {
+      "arg": "cursor",
+      "in": "query",
+      "name": "cursor",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_after",
+      "in": "query",
+      "name": "created_at.after",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "created_at_before",
+      "in": "query",
+      "name": "created_at.before",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "category_in",
+      "in": "query",
+      "name": "category.in",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "associated_object_id",
+      "in": "query",
+      "name": "associated_object_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "list_events"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_create_account",
+   "title": "Create account",
+   "description": "Open a new bank account for an entity. Provide a name and the owning entity_id. Writes data; confirm intent with the user first. Use when: the user explicitly asks to open an account; check list_accounts first to avoid duplicates.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "entity_id": {
+      "type": "string",
+      "description": "The identifier for the Entity that will own the Account."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name you choose for the Account."
+     },
+     "program_id": {
+      "type": "string",
+      "description": "The identifier for the Program that this Account falls under. Required if your Group operates more than one P…"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/accounts",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "entity_id",
+       "name": "entity_id"
+      },
+      {
+       "arg": "name",
+       "name": "name"
+      },
+      {
+       "arg": "program_id",
+       "name": "program_id"
+      }
+     ]
+    },
+    "operationId": "create_an_account"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_create_account_number",
+   "title": "Create account number",
+   "description": "Create a new account and routing number pair on an account, for example to give a payer a dedicated number. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "The Account the Account Number should belong to."
+     },
+     "name": {
+      "type": "string",
+      "description": "The name you choose for the Account Number."
+     }
+    },
+    "required": [
+     "account_id",
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/account_numbers",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "account_id",
+       "name": "account_id"
+      },
+      {
+       "arg": "name",
+       "name": "name"
+      }
+     ]
+    },
+    "operationId": "create_an_account_number"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_create_external_account",
+   "title": "Create external account",
+   "description": "Save an external bank account (routing and account number) as a reusable transfer destination. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_holder": {
+      "type": "string",
+      "enum": [
+       "business",
+       "individual",
+       "unknown"
+      ],
+      "description": "The type of entity that owns the External Account."
+     },
+     "account_number": {
+      "type": "string",
+      "description": "The account number for the destination account."
+     },
+     "description": {
+      "type": "string",
+      "description": "The name you choose for the Account."
+     },
+     "funding": {
+      "type": "string",
+      "enum": [
+       "checking",
+       "savings",
+       "general_ledger",
+       "other"
+      ],
+      "default": "checking",
+      "description": "The type of the destination account."
+     },
+     "routing_number": {
+      "type": "string",
+      "description": "The American Bankers' Association (ABA) Routing Transit Number (RTN) for the destination account."
+     }
+    },
+    "required": [
+     "account_number",
+     "description",
+     "routing_number"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/external_accounts",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "account_holder",
+       "name": "account_holder"
+      },
+      {
+       "arg": "account_number",
+       "name": "account_number"
+      },
+      {
+       "arg": "description",
+       "name": "description"
+      },
+      {
+       "arg": "funding",
+       "name": "funding"
+      },
+      {
+       "arg": "routing_number",
+       "name": "routing_number"
+      }
+     ]
+    },
+    "operationId": "create_an_external_account"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_create_account_transfer",
+   "title": "Create account transfer",
+   "description": "Move money between two Increase accounts instantly. Amount is in cents. Set require_approval true to hold for review. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "The identifier for the originating Account that will send the transfer."
+     },
+     "amount": {
+      "type": "integer",
+      "description": "The transfer amount in the minor unit of the account currency. For dollars, for example, this is cents."
+     },
+     "description": {
+      "type": "string",
+      "description": "An internal-facing description for the transfer for display in the API and dashboard. This will also show in…"
+     },
+     "destination_account_id": {
+      "type": "string",
+      "description": "The identifier for the destination Account that will receive the transfer."
+     },
+     "require_approval": {
+      "type": "boolean",
+      "description": "Whether the transfer should require explicit approval via the dashboard or API. For more information, see [Tr…"
+     }
+    },
+    "required": [
+     "account_id",
+     "amount",
+     "description",
+     "destination_account_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/account_transfers",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "account_id",
+       "name": "account_id"
+      },
+      {
+       "arg": "amount",
+       "name": "amount"
+      },
+      {
+       "arg": "description",
+       "name": "description"
+      },
+      {
+       "arg": "destination_account_id",
+       "name": "destination_account_id"
+      },
+      {
+       "arg": "require_approval",
+       "name": "require_approval"
+      }
+     ]
+    },
+    "operationId": "create_an_account_transfer"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_create_ach_transfer",
+   "title": "Create ach transfer",
+   "description": "Send an outbound ACH transfer (credit if amount is positive, debit if negative) to an external account or routing and account number. Moves real money. Writes data; confirm intent with the user first. Use when: the user explicitly asks to send an ACH payment; confirm amount, direction and destination first, and prefer require_approval true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "The Increase identifier for the account that will originate the transfer. For credit transfers (transfers wit…"
+     },
+     "account_number": {
+      "type": "string",
+      "description": "The receiver's account number. For credit transfers (transfers with a positive `amount`), this is the account…"
+     },
+     "amount": {
+      "type": "integer",
+      "description": "The transfer amount in USD cents. A positive amount originates a credit transfer pushing funds from Increase…"
+     },
+     "company_name": {
+      "type": "string",
+      "description": "The name by which the recipient knows the counterparty of this transaction. If you're processing payments on…"
+     },
+     "external_account_id": {
+      "type": "string",
+      "description": "The ID of an External Account to initiate a transfer to. If this parameter is provided, `account_number`, `ro…"
+     },
+     "funding": {
+      "type": "string",
+      "enum": [
+       "checking",
+       "savings",
+       "loan",
+       "general_ledger"
+      ],
+      "default": "checking",
+      "description": "The type of the receiver's bank account."
+     },
+     "individual_name": {
+      "type": "string",
+      "description": "The name of the transfer recipient. This value is informational and generally not verified by the recipient's…"
+     },
+     "preferred_effective_date": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Configuration for how the effective date of the transfer will be set. This determines same-day vs future-date… Object with fields: date, settlement_schedule"
+     },
+     "require_approval": {
+      "type": "boolean",
+      "description": "Whether the transfer requires explicit approval via the dashboard or API."
+     },
+     "routing_number": {
+      "type": "string",
+      "description": "The American Bankers' Association (ABA) Routing Transit Number (RTN) of the receiver's bank."
+     },
+     "standard_entry_class_code": {
+      "type": "string",
+      "enum": [
+       "corporate_credit_or_debit",
+       "corporate_trade_exchange",
+       "prearranged_payments_and_deposit",
+       "internet_initiated"
+      ],
+      "description": "The [Standard Entry Class (SEC) code](/documentation/ach-standard-entry-class-codes) to use for the transfer.…"
+     }
+    },
+    "required": [
+     "account_id",
+     "amount",
+     "company_name",
+     "individual_name"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/ach_transfers",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "account_id",
+       "name": "account_id"
+      },
+      {
+       "arg": "account_number",
+       "name": "account_number"
+      },
+      {
+       "arg": "amount",
+       "name": "amount"
+      },
+      {
+       "arg": "company_name",
+       "name": "company_name"
+      },
+      {
+       "arg": "external_account_id",
+       "name": "external_account_id"
+      },
+      {
+       "arg": "funding",
+       "name": "funding"
+      },
+      {
+       "arg": "individual_name",
+       "name": "individual_name"
+      },
+      {
+       "arg": "preferred_effective_date",
+       "name": "preferred_effective_date"
+      },
+      {
+       "arg": "require_approval",
+       "name": "require_approval"
+      },
+      {
+       "arg": "routing_number",
+       "name": "routing_number"
+      },
+      {
+       "arg": "standard_entry_class_code",
+       "name": "standard_entry_class_code"
+      }
+     ]
+    },
+    "operationId": "create_an_ach_transfer"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_cancel_ach_transfer",
+   "title": "Cancel ach transfer",
+   "description": "Cancel an ACH transfer that is still pending approval or not yet submitted to the network. Fails once submitted. DESTRUCTIVE: changes or deletes existing data; confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ach_transfer_id": {
+      "type": "string",
+      "description": "The identifier of the pending ACH Transfer to cancel."
+     }
+    },
+    "required": [
+     "ach_transfer_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "destructive",
+   "http": {
+    "method": "POST",
+    "path": "/ach_transfers/{ach_transfer_id}/cancel",
+    "params": [
+     {
+      "arg": "ach_transfer_id",
+      "in": "path",
+      "name": "ach_transfer_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "cancel_a_pending_ach_transfer"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "increase_close_account",
+   "title": "Close account",
+   "description": "Permanently close a bank account. The balance must be zero and the closure cannot be undone. DESTRUCTIVE: changes or deletes existing data; confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "The identifier of the Account to close. The account must have a zero balance."
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "destructive",
+   "http": {
+    "method": "POST",
+    "path": "/accounts/{account_id}/close",
+    "params": [
+     {
+      "arg": "account_id",
+      "in": "path",
+      "name": "account_id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "close_an_account"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  }
+ ],
+ "source": {
+  "source": "https://increase.com/openapi.json",
+  "raw_sha256": "e271f93304942502cfd21a056b1fd8cd66bd9cbc738f8219c188e577e506ac1c",
+  "canonical_sha256": "8339934abacd62e0a4ad93b3d8f880cb671cbe887df77c8207158a1451c464b3",
+  "bytes": 4615120,
+  "original_format": "openapi-3.1.0",
+  "operation_count": 262,
+  "spec_title": "Increase API",
+  "spec_version": "0.0.1",
+  "total_operations": 262,
+  "selected_operations": 22,
+  "compaction": {
+   "collapsed_objects": 3,
+   "dropped_props": 3,
+   "capped_enums": 0
+  }
+ }
+}
