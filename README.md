@@ -130,6 +130,5 @@ stdio and Streamable HTTP, invokes every tool, and checks safety, schema and pac
 CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11-3.13.
 
 ## Maintainer
-Maintained by [ShipOfficial](https://shipofficial.dev) · repository: https://github.com/shipofficial/increase-mcp · registry name: `io.github.shipofficial/increase-mcp`
+Maintained by [ShipOfficial](https://shipofficial.dev) · repository: https://github.com/shipofficial/increase-mcp · registry name: `dev.shipofficial/increase` · hosted endpoint: `https://mcp.shipofficial.dev/increase/mcp`
 
-<!-- mcp-name: io.github.shipofficial/increase-mcp -->

@@ -2016,7 +2016,7 @@
   }
  ],
  "source": {
-  "source": "https://increase.com/openapi.json",
+  "source": "demos/increase/spec/openapi.json",
   "raw_sha256": "e271f93304942502cfd21a056b1fd8cd66bd9cbc738f8219c188e577e506ac1c",
   "canonical_sha256": "8339934abacd62e0a4ad93b3d8f880cb671cbe887df77c8207158a1451c464b3",
   "bytes": 4615120,
