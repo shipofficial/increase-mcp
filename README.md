@@ -1,5 +1,7 @@
 # Increase MCP Server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shipofficial-increase-mcp-be5e2fa6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shipofficial-increase-mcp-be5e2fa6)
+
 > Unofficial demo server. Not affiliated with or endorsed by Increase.
 
 Curated [Model Context Protocol](https://modelcontextprotocol.io) server for the Increase API: **22 task-level tools** (from 262 raw API operations), compact schemas, safety annotations on every tool, retries with backoff, and structured errors an agent can act on.
