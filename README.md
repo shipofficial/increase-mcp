@@ -1,6 +1,7 @@
 # Increase MCP Server
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shipofficial-increase-mcp-be5e2fa6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shipofficial-increase-mcp-be5e2fa6)
+[![shipofficial/increase-mcp MCP server](https://glama.ai/mcp/servers/shipofficial/increase-mcp/badges/score.svg)](https://glama.ai/mcp/servers/shipofficial/increase-mcp)
 
 > Unofficial demo server. Not affiliated with or endorsed by Increase.
 
@@ -136,6 +137,10 @@ The harness starts a local mock API generated from the pinned OpenAPI spec snaps
 stdio and Streamable HTTP, invokes every tool, and checks safety, schema and packaging rules. It uses no vendor keys.
 `harness/`, `mcpgen/` and `monitor/specdiff.py` are the ShipOfficial toolchain (see https://github.com/shipofficial/mcpgen).
 CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11-3.13.
+
+## Glama listing
+
+This server is listed on Glama: [shipofficial/increase-mcp on Glama](https://glama.ai/mcp/servers/shipofficial/increase-mcp). The listing shows the server's tools and its Glama quality score, and lets you test the server online with [MCP Inspector](https://glama.ai/mcp/inspector). The hosted remote endpoint is listed as a Glama connector: [dev.shipofficial/increase](https://glama.ai/mcp/connectors/dev.shipofficial/increase).
 
 ## Maintainer
 Maintained by [ShipOfficial](https://shipofficial.dev) · repository: https://github.com/shipofficial/increase-mcp · registry name: `dev.shipofficial/increase` · hosted endpoint: `https://mcp.shipofficial.dev/increase/mcp`
